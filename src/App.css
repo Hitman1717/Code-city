@@ -225,6 +225,26 @@
   color: #2a1a00;
 }
 
+.github {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  color: inherit;
+}
+
+.github:hover {
+  color: #d97a00;
+}
+
+.switches .github {
+  position: static;
+}
+
 .dock {
   position: absolute;
   left: 20px;
@@ -564,7 +584,7 @@
   .intro {
     top: 70px;
     left: 16px;
-    right: 16px;
+    right: 72px;
     max-width: none;
   }
 
@@ -590,6 +610,13 @@
 
   .switch button {
     width: 28px;
+  }
+
+  /* No room beside the switches, so it sits next to the name instead. */
+  .switches .github {
+    position: fixed;
+    top: 74px;
+    right: 12px;
   }
 
   .dock {

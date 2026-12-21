@@ -4,6 +4,7 @@ import {
 } from "lucide-react"
 import City from "./components/City"
 import { IconSwitch, TouchPads, UserForm } from "./components/Controls"
+import GitHubLink from "./components/GitHubLink"
 import Guide from "./components/Guide"
 import YearSkyline from "./components/YearSkyline"
 import { getLeetCodeYear } from "./api/leetcode"
@@ -178,6 +179,7 @@ export default function App() {
         onDestroy={destroy}
       />
 
+      {landing && <GitHubLink />}
       {landing && (
         <main className="landing">
           <h1>Code City</h1>
@@ -219,6 +221,7 @@ export default function App() {
                   <CircleQuestionMark size={18} />
                 </button>
               </div>
+              <GitHubLink />
             </div>
           </div>
 
