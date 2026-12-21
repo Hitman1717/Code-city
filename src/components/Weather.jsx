@@ -6,8 +6,7 @@ import { DOT } from "./materials"
 
 const HEIGHT = 34
 
-// Falling snow, petals, leaves or blowing dust, depending on the climate's settings.
-export default function Weather({ weather, width, depth }) {
+function Particles({ weather, width, depth }) {
   const ref = useRef(null)
   const { count, colors, size, fall, drift } = weather
 
@@ -50,4 +49,56 @@ export default function Weather({ weather, width, depth }) {
       <pointsMaterial map={DOT} vertexColors size={size} transparent depthWrite={false} />
     </points>
   )
+}
+
+// Rain is short slanted lines, two points each.
+function Rain({ weather, width, depth }) {
+  const ref = useRef(null)
+  const { count, colors, fall, drift, streak } = weather
+
+  const positions = useMemo(() => {
+    const rand = mulberry32(7)
+    const positions = new Float32Array(count * 6)
+    for (let i = 0; i < positions.length; i += 6) {
+      const x = (rand() - 0.5) * width
+      const y = rand() * HEIGHT
+      const z = (rand() - 0.5) * depth
+      positions.set([x, y, z, x - (drift / fall) * streak, y + streak, z], i)
+    }
+    return positions
+  }, [count, width, depth, fall, drift, streak])
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.1)
+    const attribute = ref.current.geometry.attributes.position
+    const p = attribute.array
+    for (let i = 0; i < p.length; i += 6) {
+      const pace = 0.8 + (i % 5) * 0.1
+      let dx = drift * pace * dt
+      let dy = -fall * pace * dt
+      if (p[i + 1] + dy < 0) {
+        dy += HEIGHT
+        dx -= (HEIGHT * drift) / fall
+      }
+      p[i] += dx
+      p[i + 3] += dx
+      p[i + 1] += dy
+      p[i + 4] += dy
+    }
+    attribute.needsUpdate = true
+  })
+
+  return (
+    <lineSegments ref={ref} frustumCulled={false}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+      </bufferGeometry>
+      <lineBasicMaterial color={colors[0]} transparent opacity={0.45} depthWrite={false} />
+    </lineSegments>
+  )
+}
+
+// Rain, snow, petals, leaves or blowing dust, depending on the climate's settings.
+export default function Weather(props) {
+  return props.weather.streak ? <Rain {...props} /> : <Particles {...props} />
 }

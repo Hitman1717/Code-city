@@ -10,6 +10,7 @@ const COUNT = 84
 const SKIN = ["#f6d0b1", "#e0a67c", "#b97a50", "#8a5636", "#5f3a26"]
 const HAIR = ["#2b211e", "#4d3022", "#8a5a34", "#d9b36c", "#a9a5a4"]
 const TOPS = ["#ff7a6b", "#ffcf5c", "#58b7e8", "#7fd1a0", "#b893f2", "#ffffff", "#ff9fc0", "#3f5c8a"]
+const UMBRELLAS = ["#ff5c5c", "#ffc940", "#3fa9f5", "#ff8fc0", "#48c78e", "#7b61d9"]
 const LEGS = ["#3c4a6b", "#5b4a43", "#2f3440", "#8d93a6", "#c9a77c"]
 
 // Limbs hang from the origin, so rotating them swings them from the hip or shoulder.
@@ -20,6 +21,16 @@ const PARTS = {
   armL: { geometry: sculpt([["round", "#ffffff", [0.08, 0.28, 0.1], [0, -0.13, 0]]]), at: [-0.18, 0.61, 0], palette: TOPS, swing: -0.55 },
   armR: { geometry: sculpt([["round", "#ffffff", [0.08, 0.28, 0.1], [0, -0.13, 0]]]), at: [0.18, 0.61, 0], palette: TOPS, swing: 0.55 },
   head: { geometry: sculpt([["bead", "#ffffff", [0.24, 0.25, 0.24], [0, 0.12, 0]]]), at: [0, 0.65, 0], palette: SKIN },
+  // Held up in the right hand, only when it rains
+  umbrella: {
+    geometry: sculpt([
+      ["cylinder", "#d8d8d8", [0.03, 0.62, 0.03], [0, 0.3, 0]],
+      ["cone", "#ffffff", [0.86, 0.24, 0.86], [0, 0.68, 0]],
+      ["cylinder", "#ffffff", [0.03, 0.1, 0.03], [0, 0.83, 0]],
+    ]),
+    at: [0.16, 0.55, 0.14],
+    palette: UMBRELLAS,
+  },
   hair: { geometry: sculpt([["bead", "#ffffff", [0.27, 0.2, 0.27], [0, 0.18, -0.025]]]), at: [0, 0.65, 0], palette: HAIR },
 }
 
@@ -66,7 +77,7 @@ export function createCrowd(seed, effects) {
   }
 
   const people = Array.from({ length: COUNT }, (_, i) => {
-    const outfit = new Map([TOPS, LEGS, SKIN, HAIR].map((p) => [p, p[Math.floor(rand() * p.length)]]))
+    const outfit = new Map([TOPS, LEGS, SKIN, HAIR, UMBRELLAS].map((p) => [p, p[Math.floor(rand() * p.length)]]))
     dress(i, outfit)
     const inset = lerp(0.42, 0.85, rand())
     const w = BLOCK_W - inset * 2
@@ -101,12 +112,19 @@ export function createCrowd(seed, effects) {
   const limb = new THREE.Object3D()
   const matrix = new THREE.Matrix4()
 
+  const umbrella = meshes.find(({ name }) => name === "umbrella").mesh
+
+  // arms: how far both are raised; without it they swing, or hold the umbrella.
   function pose(i, swing, arms) {
     root.updateMatrix()
     for (const part of meshes) {
       limb.position.set(...part.at)
-      const raised = arms !== undefined && part.name.startsWith("arm")
-      limb.rotation.x = raised ? arms : part.swing ? swing * part.swing : 0
+      const flying = arms !== undefined
+      limb.rotation.x = part.swing ? swing * part.swing : 0
+      if (flying && part.name.startsWith("arm")) limb.rotation.x = arms
+      else if (umbrella.visible && part.name === "armR") limb.rotation.x = -1.1
+      // Anyone sent flying lets go of theirs.
+      limb.scale.setScalar(flying && part.name === "umbrella" ? 0 : 1)
       limb.updateMatrix()
       part.mesh.setMatrixAt(i, matrix.multiplyMatrices(root.matrix, limb.matrix))
     }
@@ -141,7 +159,8 @@ export function createCrowd(seed, effects) {
   }
 
   // driving: whether the player is on land, and so can run into people
-  function update(dt, player, driving) {
+  function update(dt, player, driving, raining) {
+    umbrella.visible = raining
     people.forEach((person, i) => {
       if (person.flight) return flyAway(person, i, dt)
       if (person.away > 0) {

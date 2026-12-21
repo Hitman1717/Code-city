@@ -19,6 +19,7 @@ import { GLOW } from "./materials"
 import PlayerCar from "./PlayerCar"
 import Scenery from "./Scenery"
 import { sculpt } from "./sculpt"
+import Storm from "./Storm"
 import Streets from "./Streets"
 import Water from "./Water"
 import Weather from "./Weather"
@@ -191,6 +192,7 @@ export default function City({
       </Suspense>
       <Living
         animals={climate.animals}
+        raining={Boolean(climate.umbrellas)}
         obstacles={scenery}
         effects={effects}
         onRoad={mode === "drive" && vehicle !== "jetski"}
@@ -208,6 +210,7 @@ export default function City({
       <Effects effects={effects} />
       {bestPlot && <BestDay plot={bestPlot} />}
       {mode === "explore" && <DayPicker plots={plan.plots} ruins={ruins} describe={describe} onStrike={wrecking ? strike : undefined} />}
+      {climate.storm && <Storm effects={effects} />}
       <Weather key={climate.label} weather={climate.weather} width={170} depth={110} />
       <CameraRig mode={mode} effects={effects} />
 

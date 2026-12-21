@@ -4,6 +4,10 @@
 // - park:      what grows on days without submissions
 // - scenery:   models scattered over the countryside (radius = space kept clear around each)
 // - animals:   species from animalModels.js and how many of each
+// - weather:   falling particles; with streak (a length) they are drawn as rain
+// - daylight:  optional changes to the light of a normal day
+// - umbrellas: whether people carry one
+// - storm:     whether there is lightning and thunder
 export const CLIMATES = {
   winter: {
     label: "Winter",
@@ -50,7 +54,7 @@ export const CLIMATES = {
     weather: { count: 320, colors: ["#ffb7d2", "#ffe0ec"], size: 0.34, fall: 1.1, drift: 2 },
   },
   summer: {
-    label: "Desert",
+    label: "Summer",
     sky: { top: "#3f9fdd", horizon: "#ffeccb" },
     water: { shallow: "#76ead9", deep: "#1590b4" },
     land: { grass: ["#f0cd8c", "#e8c07c"], sand: "#fbe7bd", rock: "#c9835a", snowLine: 99 },
@@ -69,6 +73,31 @@ export const CLIMATES = {
     ],
     animals: { camel: 9, fennecFox: 8, tortoise: 5, bird: 8 },
     weather: { count: 200, colors: ["#fff0cc", "#f1cf94"], size: 0.2, fall: 0.3, drift: 5 },
+  },
+  rainy: {
+    label: "Rainy",
+    sky: { top: "#71879c", horizon: "#b9c7d0" },
+    daylight: { sunColor: "#dfe8f0", sunPower: 1.15, skyLight: "#c3d2de", groundLight: "#7f8f86", ambient: 1.9 },
+    water: { shallow: "#76b3ab", deep: "#386f86" },
+    land: { grass: ["#5fae58", "#509d50"], sand: "#d3c096", rock: "#7c828d", snowLine: 99 },
+    streets: { lawn: "#57a854", paving: "#b9b9b8", walk: "#c9cac8", asphalt: "#3f4859" },
+    facades: ["#f08a78", "#f5c66b", "#6fb6d6", "#a994e0", "#f4ead9", "#6fc3a2"],
+    roof: "#b4503f",
+    materials: { leafsGreen: "#3f9a4e", leafsDark: "#2f7f4a", grass: "#46a04c", dirt: "#7b6a5c" },
+    park: {
+      trees: [{ models: ["tree_default", "tree_oak"], scale: [1.4, 2.1] }, { models: ["tree_palmBend", "tree_detailed"], scale: [1.5, 2.2] }],
+      plants: { models: ["plant_bushLarge", "mushroom_redGroup", "flower_purpleA", "grass_leafsLarge"], scale: [1.3, 1.9] },
+    },
+    scenery: [
+      { models: ["tree_default", "tree_oak", "tree_detailed"], count: 110, scale: [2, 3.2], radius: 1.2 },
+      { models: ["tree_palmTall", "tree_palmBend"], count: 35, scale: [2.2, 3.2], radius: 1.4 },
+      { models: ["plant_bushLarge", "plant_bush", "grass_leafsLarge", "grass_large"], count: 170, scale: [1.6, 2.6], radius: 0.4 },
+      { models: ["mushroom_redGroup", "flower_purpleA"], count: 60, scale: [1.5, 2.2], radius: 0.3 },
+    ],
+    animals: { frog: 18, peacock: 8, deer: 5, tortoise: 5 },
+    weather: { count: 2600, colors: ["#dcebf8"], fall: 30, drift: 4, streak: 1.3 },
+    umbrellas: true,
+    storm: true,
   },
   autumn: {
     label: "Autumn",
@@ -95,7 +124,7 @@ export const CLIMATES = {
 }
 
 // Jan-Mar, Apr-Jun, Jul-Sep, Oct-Dec
-export const QUARTER_CLIMATES = ["winter", "spring", "summer", "autumn"]
+export const QUARTER_CLIMATES = ["spring", "summer", "rainy", "winter"]
 
 // Light for each time of day. During the day the sky colour comes from the climate.
 const TIMES = {
@@ -105,5 +134,5 @@ const TIMES = {
 }
 
 export function atmosphereFor(climate, time) {
-  return { sky: climate.sky, ...TIMES[time], water: climate.water }
+  return { sky: climate.sky, ...TIMES[time], ...(time === "day" && climate.daylight), water: climate.water }
 }

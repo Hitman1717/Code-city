@@ -38,6 +38,31 @@ function boom(size) {
   source.start()
 }
 
+// A long, low roll that swells and fades unevenly.
+function rumble(delay) {
+  audio ??= new AudioContext()
+  const length = 3.2
+  const start = audio.currentTime + delay
+  const buffer = audio.createBuffer(1, audio.sampleRate * length, audio.sampleRate)
+  const samples = buffer.getChannelData(0)
+  const wobble = Math.random() * 6
+  for (let i = 0; i < samples.length; i++) {
+    const t = i / samples.length
+    const swell = Math.min(1, t * 14) * (1 - t) ** 2 * (0.65 + 0.35 * Math.sin(t * 24 + wobble))
+    samples[i] = (Math.random() * 2 - 1) * swell
+  }
+  const source = audio.createBufferSource()
+  const filter = audio.createBiquadFilter()
+  const gain = audio.createGain()
+  source.buffer = buffer
+  filter.type = "lowpass"
+  filter.frequency.setValueAtTime(420, start)
+  filter.frequency.exponentialRampToValueAtTime(70, start + length)
+  gain.gain.value = 0.4
+  source.connect(filter).connect(gain).connect(audio.destination)
+  source.start(start)
+}
+
 // A single note that slides from one pitch to another.
 function tone(type, from, to, delay, length, volume) {
   audio ??= new AudioContext()
@@ -156,6 +181,12 @@ export function createDestruction() {
   effect.judge = (saved) => {
     if (saved) [523, 659, 784, 1047].forEach((note, i) => tone("sine", note, note, i * 0.16, 1.8, 0.09))
     else [150, 107].forEach((note) => tone("sawtooth", note, 32, 0, 1.8, 0.08))
+  }
+
+  // Distant thunder. Browsers block sound until the user has clicked something.
+  effect.thunder = (delay) => {
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return
+    rumble(delay)
   }
 
   // One small puff of light, fire or smoke around a point.

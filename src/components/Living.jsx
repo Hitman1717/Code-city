@@ -8,7 +8,7 @@ import { createTraffic } from "./traffic"
 
 // Everything that moves by itself: traffic, people, boats, balloons, clouds and animals.
 // onRoad: whether the user is driving a car or bike, which can hit traffic and people.
-export default function Living({ animals, obstacles, effects, onRoad }) {
+export default function Living({ animals, obstacles, effects, onRoad, raining }) {
   const crowd = useMemo(() => createCrowd(11, effects), [effects])
   const ambient = useMemo(() => createAmbient(), [])
   const traffic = useMemo(() => createTraffic(77, effects), [effects])
@@ -18,7 +18,7 @@ export default function Living({ animals, obstacles, effects, onRoad }) {
     // Cap dt so nothing teleports after the tab has been in the background.
     const dt = Math.min(delta, 0.05)
     ambient.update(dt)
-    crowd.update(dt, player, onRoad)
+    crowd.update(dt, player, onRoad, raining)
     traffic.update(dt, player, onRoad)
     herd.update(dt)
   })

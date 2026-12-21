@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Bomb, CarFront, CircleQuestionMark, Flower2, Leaf, Moon, Motorbike, RotateCcw, Snowflake, Sparkles, Sun, Sunset, TentTree, Waves, X } from "lucide-react"
+import {
+  Bomb, CarFront, CircleQuestionMark, CloudRain, Flower2, Leaf, Moon, Motorbike, RotateCcw, Snowflake, Sparkles, Sun, Sunset, TentTree, Waves, X,
+} from "lucide-react"
 import City from "./components/City"
 import { IconSwitch, TouchPads, UserForm } from "./components/Controls"
 import Guide from "./components/Guide"
@@ -17,10 +19,11 @@ const MONTH_NAMES = [
 
 const CLIMATE_OPTIONS = [
   { id: "auto", label: "Match the season", icon: Sparkles },
-  { id: "winter", label: "Winter", icon: Snowflake },
   { id: "spring", label: "Spring", icon: Flower2 },
-  { id: "summer", label: "Desert", icon: TentTree },
+  { id: "summer", label: "Summer", icon: TentTree },
+  { id: "rainy", label: "Rainy", icon: CloudRain },
   { id: "autumn", label: "Autumn", icon: Leaf },
+  { id: "winter", label: "Winter", icon: Snowflake },
 ]
 
 const TIME_OPTIONS = [
@@ -113,7 +116,7 @@ export default function App() {
   const landing = !profile || !request.username
 
   const { username, year, months, activeYears } = landing ? SAMPLE : profile
-  const shownQuarter = landing ? 1 : quarter
+  const shownQuarter = landing ? 0 : quarter
   const climate = CLIMATES[climateChoice === "auto" ? QUARTER_CLIMATES[shownQuarter] : climateChoice]
   const stats = useMemo(() => yearStats(months), [months])
   const shown = useMemo(

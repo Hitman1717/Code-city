@@ -264,6 +264,51 @@ function bird() {
   return animal
 }
 
+function frog() {
+  const animal = new THREE.Group()
+  const green = "#6fbf3a"
+  add(animal, BALL, green, [0.6, 0.38, 0.7], [0, 0.26, 0])
+  add(animal, BALL, "#d9ecaa", [0.5, 0.26, 0.5], [0, 0.2, 0.12])
+  for (const side of [-1, 1]) {
+    add(animal, BALL, "#57a02c", [0.22, 0.28, 0.46], [side * 0.32, 0.18, -0.16])
+    add(animal, BOX, "#57a02c", [0.2, 0.06, 0.3], [side * 0.34, 0.04, 0.1])
+  }
+  const head = pivot(animal, [0, 0.38, 0.2])
+  add(head, BALL, green, [0.5, 0.3, 0.4], [0, 0, 0.06])
+  for (const side of [-1, 1]) {
+    add(head, BALL, "#f7f7e8", [0.17, 0.17, 0.17], [side * 0.15, 0.16, 0.1])
+    add(head, BALL, "#1f2320", [0.09, 0.1, 0.08], [side * 0.16, 0.17, 0.18])
+  }
+  animal.userData = { legs: [], head, hop: 0.55 }
+  return animal
+}
+
+function peacock() {
+  const animal = new THREE.Group()
+  add(animal, BALL, "#1f6fc4", [0.5, 0.52, 0.8], [0, 0.72, 0])
+  const legs = [-1, 1].map((side) => {
+    const hip = pivot(animal, [side * 0.12, 0.5, 0])
+    add(hip, BOX, "#8a7a5c", [0.06, 0.5, 0.06], [0, -0.25, 0])
+    return { limb: hip, phase: side > 0 ? 0 : Math.PI }
+  })
+  const head = pivot(animal, [0, 0.9, 0.3])
+  add(head, BOX, "#1c5fb0", [0.16, 0.6, 0.16], [0, 0.22, 0.06], [0.15, 0, 0])
+  add(head, BALL, "#2580d8", [0.26, 0.26, 0.3], [0, 0.56, 0.12])
+  add(head, CONE, "#e8c25a", [0.09, 0.2, 0.09], [0, 0.54, 0.32], [Math.PI / 2, 0, 0])
+  for (const x of [-0.07, 0, 0.07]) add(head, BOX, "#2fc0a8", [0.025, 0.2, 0.025], [x, 0.76, 0.08], [0, 0, -x * 4])
+  // The open fan, with an eye on every feather
+  const tail = pivot(animal, [0, 0.7, -0.3])
+  for (let i = 0; i < 11; i++) {
+    const angle = ((i - 5) / 5) * 1.35
+    const at = (r, z) => [Math.sin(angle) * r, Math.cos(angle) * r, z]
+    add(tail, BOX, i % 2 ? "#1f9a72" : "#2bb585", [0.24, 1.3, 0.04], at(0.68, 0), [0, 0, -angle])
+    add(tail, BALL, "#f0c34a", [0.24, 0.24, 0.07], at(1.22, 0.03))
+    add(tail, BALL, "#2347b8", [0.14, 0.14, 0.09], at(1.22, 0.05))
+  }
+  animal.userData = { legs, head, tail }
+  return animal
+}
+
 // move: "walk" wanders on the ground, "flutter" drifts just above it, "soar" circles the city.
 export const SPECIES = {
   penguin: { create: penguin, move: "walk", speed: 0.9, scale: 1.15 },
@@ -278,5 +323,7 @@ export const SPECIES = {
   tortoise: { create: tortoise, move: "walk", speed: 0.3, scale: 1.1 },
   redFox: { create: () => fox("#d8652a", "#fff4e6", "#3f2a22", "pointy"), move: "walk", speed: 1.9, scale: 1.2 },
   brownBear: { create: () => bear("#6f4a2f", "#a67c55"), move: "walk", speed: 0.9, scale: 1.15 },
+  frog: { create: frog, move: "walk", speed: 1.3, scale: 1 },
+  peacock: { create: peacock, move: "walk", speed: 0.6, scale: 1.05 },
   bird: { create: bird, move: "soar", speed: 4, scale: 1.1 },
 }
