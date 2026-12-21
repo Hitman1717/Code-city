@@ -2,6 +2,7 @@ import * as THREE from "three"
 import { lerp, mulberry32 } from "../utils/random"
 import { heightAt, isMeadow, ZONES } from "../utils/terrain"
 import { SPECIES } from "./animalModels"
+import { bake } from "./bake"
 
 // Animal models are built larger than the city's people and cars.
 const SCALE = 0.66
@@ -59,7 +60,7 @@ export function createHerd({ animals, obstacles, seed }) {
   const agents = Object.entries(animals).flatMap(([name, count]) =>
     Array.from({ length: count }, (_, i) => {
       const { create, move, speed, scale } = SPECIES[name]
-      const object = create(i)
+      const object = bake(create(i), `${name} ${i}`)
       object.scale.setScalar(SCALE * scale * lerp(0.88, 1.12, rand()))
       const zone = ZONES[i % ZONES.length]
       const start = randomPoint(zone)
