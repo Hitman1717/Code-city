@@ -38,6 +38,23 @@ function boom(size) {
   source.start()
 }
 
+// A single note that slides from one pitch to another.
+function tone(type, from, to, delay, length, volume) {
+  audio ??= new AudioContext()
+  const start = audio.currentTime + delay
+  const source = audio.createOscillator()
+  const gain = audio.createGain()
+  source.type = type
+  source.frequency.setValueAtTime(from, start)
+  source.frequency.exponentialRampToValueAtTime(to, start + length)
+  gain.gain.setValueAtTime(0.0001, start)
+  gain.gain.exponentialRampToValueAtTime(volume, start + 0.06)
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + length)
+  source.connect(gain).connect(audio.destination)
+  source.start(start)
+  source.stop(start + length)
+}
+
 // A fixed pool of instances; the oldest are reused when it runs out.
 function createPool(geometry, count, castShadow) {
   const mesh = new THREE.InstancedMesh(geometry, FLAT_PAINT, count)
@@ -133,6 +150,23 @@ export function createDestruction() {
   effect.thump = () => {
     effect.shake = Math.min(1, effect.shake + 0.4)
     boom(0)
+  }
+
+  // A rising chord for heaven, a falling growl for hell.
+  effect.judge = (saved) => {
+    if (saved) [523, 659, 784, 1047].forEach((note, i) => tone("sine", note, note, i * 0.16, 1.8, 0.09))
+    else [150, 107].forEach((note) => tone("sawtooth", note, 32, 0, 1.8, 0.08))
+  }
+
+  // One small puff of light, fire or smoke around a point.
+  effect.puff = ({ x, y, z }, color, size, rise) => {
+    dust.spawn(
+      {
+        life: between(0.6, 1.1), x: x + between(-0.35, 0.35), y: y + between(0, 1), z: z + between(-0.35, 0.35),
+        vx: 0, vy: rise, vz: 0, spin: 1, size: between(0.6, 1.2) * size,
+      },
+      color,
+    )
   }
 
   // Foam thrown up behind the jet ski.

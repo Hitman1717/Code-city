@@ -1,6 +1,8 @@
 import * as THREE from "three"
 import { BLOCKS, BLOCK_D, BLOCK_W, WALK_Y } from "../utils/layout"
 import { lerp, mulberry32 } from "../utils/random"
+import { groundAt } from "../utils/terrain"
+import { createAfterlife, RISE } from "./afterlife"
 import { PAINT } from "./materials"
 import { sculpt } from "./sculpt"
 
@@ -21,10 +23,33 @@ const PARTS = {
   hair: { geometry: sculpt([["bead", "#ffffff", [0.27, 0.2, 0.27], [0, 0.18, -0.025]]]), at: [0, 0.65, 0], palette: HAIR },
 }
 
-// People stroll around the pavement of their own block.
-export function createCrowd(seed) {
+const HIT_SPEED = 3
+const HIT_REACH = 1
+const ANGEL = new Map([[TOPS, "#ffffff"], [LEGS, "#fff4d6"]])
+const SINNER = new Map([[TOPS, "#7a1410"], [LEGS, "#3a0d0b"], [SKIN, "#d8321f"], [HAIR, "#2a0b0b"]])
+
+// Keeps a point out of the buildings by moving it to the nearest pavement.
+function ontoPavement(x, z) {
+  for (const block of BLOCKS) {
+    const dx = x - block.x
+    const dz = z - block.z
+    const w = BLOCK_W / 2 - 0.4
+    const d = BLOCK_D / 2 - 0.4
+    if (Math.abs(dx) >= w || Math.abs(dz) >= d) continue
+    return w - Math.abs(dx) < d - Math.abs(dz)
+      ? { x: block.x + (dx < 0 ? -w : w), z }
+      : { x, z: block.z + (dz < 0 ? -d : d) }
+  }
+  return { x, z }
+}
+
+// People stroll around the pavement of their own block. Anyone the player runs into floats
+// up and goes to heaven or hell, and someone new takes their place a little later.
+export function createCrowd(seed, effects) {
   const rand = mulberry32(seed)
   const group = new THREE.Group()
+  const afterlife = createAfterlife(effects)
+  group.add(afterlife.group)
   const meshes = Object.entries(PARTS).map(([name, part]) => {
     const mesh = new THREE.InstancedMesh(part.geometry, PAINT, COUNT)
     mesh.castShadow = name === "body" || name.startsWith("leg")
@@ -33,9 +58,16 @@ export function createCrowd(seed) {
     return { name, mesh, ...part }
   })
 
+  function dress(i, outfit, over) {
+    for (const { mesh, palette } of meshes) {
+      mesh.setColorAt(i, new THREE.Color(over?.get(palette) ?? outfit.get(palette)))
+      mesh.instanceColor.needsUpdate = true
+    }
+  }
+
   const people = Array.from({ length: COUNT }, (_, i) => {
     const outfit = new Map([TOPS, LEGS, SKIN, HAIR].map((p) => [p, p[Math.floor(rand() * p.length)]]))
-    for (const { mesh, palette } of meshes) mesh.setColorAt(i, new THREE.Color(outfit.get(palette)))
+    dress(i, outfit)
     const inset = lerp(0.42, 0.85, rand())
     const w = BLOCK_W - inset * 2
     const d = BLOCK_D - inset * 2
@@ -50,6 +82,9 @@ export function createCrowd(seed) {
       yaw: null,
       clock: rand() * 10,
       pause: 0,
+      outfit,
+      flight: null, // set from being hit until heaven or hell has them
+      away: 0, // seconds until someone takes their place
     }
   })
 
@@ -62,11 +97,58 @@ export function createCrowd(seed) {
   }
 
   const root = new THREE.Object3D()
+  root.rotation.order = "YXZ" // tumble forwards and backwards, whichever way they face
   const limb = new THREE.Object3D()
   const matrix = new THREE.Matrix4()
 
-  function update(dt) {
+  function pose(i, swing, arms) {
+    root.updateMatrix()
+    for (const part of meshes) {
+      limb.position.set(...part.at)
+      const raised = arms !== undefined && part.name.startsWith("arm")
+      limb.rotation.x = raised ? arms : part.swing ? swing * part.swing : 0
+      limb.updateMatrix()
+      part.mesh.setMatrixAt(i, matrix.multiplyMatrices(root.matrix, limb.matrix))
+    }
+  }
+
+  function hit(person, x, z, player) {
+    const verdict = afterlife.claim()
+    if (!verdict) return
+    const throwBy = player.speed * 1.1 + Math.sign(player.speed) * 4
+    const to = ontoPavement(x + Math.sin(player.yaw) * throwBy, z + Math.cos(player.yaw) * throwBy)
+    // They end up facing the player.
+    person.flight = { ...verdict, age: 0, from: { x, z }, to, ground: groundAt(to.x, to.z), yaw: player.yaw + Math.PI }
+    player.speed *= 0.7
+    effects.thump()
+  }
+
+  function flyAway(person, i, dt) {
+    const { flight } = person
+    const judged = flight.age >= RISE
+    const limbs = afterlife.step(flight, dt, root, person.size)
+    if (!limbs) {
+      person.flight = null
+      person.away = 4
+      person.yaw = null
+      dress(i, person.outfit)
+      root.scale.setScalar(0)
+      pose(i, 0)
+      return
+    }
+    if (!judged && flight.age >= RISE) dress(i, person.outfit, flight.saved ? ANGEL : SINNER)
+    pose(i, limbs.kick, limbs.arms)
+  }
+
+  // driving: whether the player is on land, and so can run into people
+  function update(dt, player, driving) {
     people.forEach((person, i) => {
+      if (person.flight) return flyAway(person, i, dt)
+      if (person.away > 0) {
+        person.away -= dt
+        return
+      }
+
       const walking = person.pause <= 0
       if (walking) {
         const loop = 2 * (person.w + person.d)
@@ -85,15 +167,13 @@ export function createCrowd(seed) {
 
       const swing = walking ? Math.sin(person.clock) : 0
       root.position.set(person.block.x + x, WALK_Y + Math.abs(swing) * 0.025, person.block.z + z)
-      root.rotation.y = person.yaw
+      root.rotation.set(0, person.yaw, 0)
       root.scale.setScalar(person.size)
-      root.updateMatrix()
-      for (const part of meshes) {
-        limb.position.set(...part.at)
-        limb.rotation.x = part.swing ? swing * part.swing : 0
-        limb.updateMatrix()
-        part.mesh.setMatrixAt(i, matrix.multiplyMatrices(root.matrix, limb.matrix))
-      }
+      pose(i, swing)
+
+      if (!driving || Math.abs(player.speed) < HIT_SPEED) return
+      const { x: px, z: pz } = root.position
+      if (Math.hypot(px - player.x, pz - player.z) < HIT_REACH) hit(person, px, pz, player)
     })
     for (const { mesh } of meshes) mesh.instanceMatrix.needsUpdate = true
   }

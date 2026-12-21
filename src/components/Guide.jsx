@@ -5,7 +5,7 @@ import { markGuideSeen } from "../utils/guideSeen"
 const TIPS = [
   [<Building2 key="icon" size={22} aria-hidden="true" />, "Every building is a day", "More submissions make it taller. 15 or more in a day builds a giant tower, and days off become parks."],
   [<MousePointer2 key="icon" size={22} aria-hidden="true" />, "Look around", "Drag to turn, scroll to zoom, and point at a building to see its date. Pick a month in the bar below."],
-  [<CarFront key="icon" size={22} aria-hidden="true" />, "Take a ride", "Choose a car, bike or jet ski and steer with WASD, the arrow keys or the on-screen buttons. Hit traffic at speed and watch it fly."],
+  [<CarFront key="icon" size={22} aria-hidden="true" />, "Take a ride", "Choose a car, bike or jet ski and steer with WASD, the arrow keys or the on-screen buttons. Cars you hit explode, and people go to heaven or hell."],
   [<Bomb key="icon" size={22} aria-hidden="true" />, "Destroy", "Click buildings to drop meteors on them. Rebuild brings everything back."],
   [<Palette key="icon" size={22} aria-hidden="true" />, "Change the mood", "Switch the season and the time of day with the small icon buttons."],
 ]
