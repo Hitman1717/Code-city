@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import * as THREE from "three"
 import { LAMPS } from "../utils/cityPlan"
 import {
   BLOCKS, BLOCKS_X, BLOCKS_Z, BLOCK_D, BLOCK_W, CITY_D, CITY_W, districtX,
   PLOT, PLOT_Y, ROAD, ROAD_Y, roadX, roadZ, WALK_Y,
 } from "../utils/layout"
+import { Instances } from "./Instances"
 import { GLOW, LIGHT_POOL, PAINT } from "./materials"
 import { sculpt } from "./sculpt"
 import { useDispose } from "./useDispose"
@@ -49,24 +50,6 @@ function createStreets(plots, colors) {
       [x, WALK_Y - 0.01, z],
     ]),
   ])
-}
-
-export function Instances({ geometry, material = PAINT, items, ...props }) {
-  const ref = useRef(null)
-  useLayoutEffect(() => {
-    if (!ref.current) return
-    const dummy = new THREE.Object3D()
-    items.forEach((item, i) => {
-      dummy.position.set(item.x, item.y, item.z)
-      dummy.rotation.y = item.rotation
-      dummy.updateMatrix()
-      ref.current.setMatrixAt(i, dummy.matrix)
-    })
-    ref.current.instanceMatrix.needsUpdate = true
-    ref.current.computeBoundingSphere()
-  }, [items])
-  if (!items.length) return null
-  return <instancedMesh key={items.length} ref={ref} args={[geometry, material, items.length]} dispose={null} {...props} />
 }
 
 const POST = "#3d4660"

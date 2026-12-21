@@ -80,7 +80,8 @@ export function createDestruction() {
   const meteors = []
   const effect = { group, shake: 0 }
 
-  effect.burst = ({ x, z, height }, facade) => {
+  // y is the ground, or how high up it happens; smoke is a list of dust colours.
+  effect.burst = ({ x, z, height, y = PLOT_Y }, facade, smoke = ["#f1e6d8", "#ddd0c2", "#cbbfb6"]) => {
     const size = Math.min(1, height / 30)
     const colors = [facade, facade, "#fff6e8", "#a9d8f0", "#9a8f8c"]
     for (let i = 0; i < 26 + size * 110; i++) {
@@ -90,7 +91,7 @@ export function createDestruction() {
         {
           life: between(1.6, 3),
           x: x + between(-1.2, 1.2),
-          y: PLOT_Y + Math.random() * height,
+          y: y + Math.random() * height,
           z: z + between(-1.2, 1.2),
           vx: Math.sin(angle) * push,
           vy: between(2, 11),
@@ -108,7 +109,7 @@ export function createDestruction() {
         {
           life: between(1.2, 2.6),
           x,
-          y: PLOT_Y + Math.random() * Math.min(4, height * 0.4),
+          y: y + Math.random() * Math.min(4, height * 0.4),
           z,
           vx: Math.sin(angle) * push,
           vy: between(0.4, 2.6),
@@ -116,16 +117,33 @@ export function createDestruction() {
           spin: 0.6,
           size: between(1, 2.6),
         },
-        ["#f1e6d8", "#ddd0c2", "#cbbfb6"][i % 3],
+        smoke[i % smoke.length],
       )
     }
     const ring = rings[nextRing]
     nextRing = (nextRing + 1) % rings.length
     ring.age = 0
     ring.reach = 7 + size * 12
-    ring.mesh.position.set(x, 0.35, z)
+    ring.mesh.position.set(x, y + 0.13, z)
     effect.shake = Math.min(1, effect.shake + 0.35 + size * 0.6)
     boom(size)
+  }
+
+  // The thump of a crash, before anything explodes.
+  effect.thump = () => {
+    effect.shake = Math.min(1, effect.shake + 0.4)
+    boom(0)
+  }
+
+  // Foam thrown up behind the jet ski.
+  effect.spray = (x, y, z) => {
+    dust.spawn(
+      {
+        life: between(0.35, 0.8), x: x + between(-0.3, 0.3), y, z: z + between(-0.3, 0.3),
+        vx: between(-1.6, 1.6), vy: between(1, 3), vz: between(-1.6, 1.6), spin: 1, size: between(0.1, 0.32),
+      },
+      "#ffffff",
+    )
   }
 
   // Drops a meteor on a plot and calls onHit when it lands.

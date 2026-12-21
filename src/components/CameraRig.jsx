@@ -23,7 +23,7 @@ function chase(camera, controls, dt, aspect) {
   const room = Math.max(1, 1.5 / aspect) ** 0.6
   const back = (6 + Math.abs(player.speed) * 0.12) * room
   eye.set(player.x - fx * back, player.y + 3.4 * room, player.z - fz * back)
-  look.set(player.x + fx * 4, player.y + 1, player.z + fz * 4)
+  look.set(player.x + fx * 4, player.y + 1.5, player.z + fz * 4)
   camera.position.lerp(eye, 1 - Math.exp(-dt * 4.5))
   controls.target.lerp(look, 1 - Math.exp(-dt * 8))
   camera.lookAt(controls.target)

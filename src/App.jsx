@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Bomb, CarFront, Flower2, Leaf, Moon, Motorbike, RotateCcw, Snowflake, Sparkles, Sun, Sunset, TentTree, X } from "lucide-react"
+import { Bomb, CarFront, CircleQuestionMark, Flower2, Leaf, Moon, Motorbike, RotateCcw, Snowflake, Sparkles, Sun, Sunset, TentTree, Waves, X } from "lucide-react"
 import City from "./components/City"
 import { IconSwitch, TouchPads, UserForm } from "./components/Controls"
+import Guide from "./components/Guide"
 import YearSkyline from "./components/YearSkyline"
 import { getLeetCodeYear } from "./api/leetcode"
 import { buildMonths, latestActiveQuarter, sampleMonths, yearStats } from "./utils/calendar"
 import { CLIMATES, QUARTER_CLIMATES } from "./utils/climates"
+import { guideSeen } from "./utils/guideSeen"
 import "./App.css"
 
 const MONTH_NAMES = [
@@ -30,6 +32,7 @@ const TIME_OPTIONS = [
 const VEHICLE_OPTIONS = [
   { id: "car", label: "Car", icon: CarFront },
   { id: "bike", label: "Bike", icon: Motorbike },
+  { id: "jetski", label: "Jet ski", icon: Waves },
 ]
 
 const NO_RUINS = new Set()
@@ -54,6 +57,7 @@ export default function App() {
   const [place, setPlace] = useState(null)
   const [vehicle, setVehicle] = useState("car")
   const [wrecking, setWrecking] = useState(false)
+  const [guideOpen, setGuideOpen] = useState(() => !guideSeen())
   const [rebuilds, setRebuilds] = useState(0)
   // Destroyed plot ids, remembered with the city they belong to.
   const [damage, setDamage] = useState({ cityKey: "", ruins: NO_RUINS })
@@ -147,7 +151,12 @@ export default function App() {
     [year, shownQuarter, ruins],
   )
 
-  const here = driving && place ? describe(place) : null
+  const here =
+    vehicle === "jetski"
+      ? { title: "Out at sea", detail: "Circle the island at full speed" }
+      : place
+        ? describe(place)
+        : { title: "Open country", detail: "Find a street to see its days" }
 
   return (
     <div className="app" data-time={time} data-wrecking={wrecking && !driving}>
@@ -202,6 +211,11 @@ export default function App() {
             <div className="switches">
               <IconSwitch label="Climate" options={CLIMATE_OPTIONS} value={climateChoice} onChange={setClimateChoice} />
               <IconSwitch label="Time of day" options={TIME_OPTIONS} value={time} onChange={setTime} />
+              <div className="switch panel">
+                <button type="button" aria-label="How it works" title="How it works" onClick={() => setGuideOpen(true)}>
+                  <CircleQuestionMark size={18} />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -226,12 +240,18 @@ export default function App() {
                 <Motorbike size={20} />
                 <span>Ride</span>
               </button>
+              <button type="button" className="primary" onClick={(e) => startDriving(e, "jetski")}>
+                <Waves size={20} />
+                <span>Jet ski</span>
+              </button>
               <button type="button" className="danger" aria-pressed={wrecking} onClick={() => setWrecking(!wrecking)}>
                 <Bomb size={20} />
                 <span>Destroy</span>
               </button>
             </div>
           </footer>
+
+          {guideOpen && <Guide onClose={() => setGuideOpen(false)} />}
 
           {wrecking && (
             <div className="panel wreck-bar">
@@ -250,8 +270,8 @@ export default function App() {
       {!landing && driving && (
         <>
           <div className="panel place" aria-live="polite">
-            <strong>{here ? here.title : "Open country"}</strong>
-            <span>{here ? here.detail : "Find a street to see its days"}</span>
+            <strong>{here.title}</strong>
+            <span>{here.detail}</span>
           </div>
           <button type="button" className="panel exit" onClick={() => setDriving(false)}>
             <X size={18} />
@@ -259,18 +279,20 @@ export default function App() {
           </button>
           <div className="ride-tools">
             <IconSwitch label="Vehicle" options={VEHICLE_OPTIONS} value={vehicle} onChange={setVehicle} />
-            <button
-              type="button"
-              className="panel smash"
-              aria-pressed={wrecking}
-              onClick={(e) => {
-                e.currentTarget.blur()
-                setWrecking(!wrecking)
-              }}
-            >
-              <Bomb size={18} />
-              <span>{!wrecking ? "Destruction" : ruins.size ? `${ruins.size} destroyed` : "Ram buildings at speed!"}</span>
-            </button>
+            {vehicle !== "jetski" && (
+              <button
+                type="button"
+                className="panel smash"
+                aria-pressed={wrecking}
+                onClick={(e) => {
+                  e.currentTarget.blur()
+                  setWrecking(!wrecking)
+                }}
+              >
+                <Bomb size={18} />
+                <span>{!wrecking ? "Destruction" : ruins.size ? `${ruins.size} destroyed` : "Ram buildings at speed!"}</span>
+              </button>
+            )}
           </div>
           <p className="panel keys">
             <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to drive, <kbd>Shift</kbd> to go faster

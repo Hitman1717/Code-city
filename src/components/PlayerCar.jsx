@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react"
 import { useFrame } from "@react-three/fiber"
-import { held, listenToKeys, player, RIDES, stepPlayer } from "./drive"
+import { board, held, listenToKeys, player, RIDES, stepJetski, stepPlayer } from "./drive"
 import { GLOW, LIGHT_POOL, PAINT } from "./materials"
-import { BEAM, BIKE_BODY, BIKE_LIGHTS, BIKE_WHEEL, PLAYER_BODY, PLAYER_LIGHTS, PLAYER_WHEEL } from "./vehicles"
+import {
+  BEAM, BIKE_BODY, BIKE_LIGHTS, BIKE_WHEEL, JETSKI_BODY, JETSKI_LIGHTS, JETSKI_RIDER, PLAYER_BODY, PLAYER_LIGHTS, PLAYER_WHEEL,
+} from "./vehicles"
 
 // Front wheels first: those with a positive z steer.
 const LOOKS = {
@@ -11,6 +13,7 @@ const LOOKS = {
     wheels: [[-0.47, 0.66], [0.47, 0.66], [-0.47, -0.66], [0.47, -0.66]],
   },
   bike: { body: BIKE_BODY, lights: BIKE_LIGHTS, wheel: BIKE_WHEEL, size: 0.31, wheels: [[0, 0.8], [0, -0.66]] },
+  jetski: { body: JETSKI_BODY, rider: JETSKI_RIDER, lights: JETSKI_LIGHTS, wheels: [] },
 }
 
 function pose(car, wheels, look, dt) {
@@ -24,9 +27,9 @@ function pose(car, wheels, look, dt) {
   })
 }
 
-// The car or bike the user drives. onPlace gets the plot it is passing, or null in the
+// The car, bike or jet ski the user drives. onPlace gets the plot it is passing, or null in the
 // countryside; onRam, set in destruction mode, gets a building hit at speed.
-export default function PlayerCar({ driving, vehicle, plan, scenery, ruins, onPlace, onRam }) {
+export default function PlayerCar({ driving, vehicle, plan, scenery, ruins, effects, onPlace, onRam }) {
   const look = LOOKS[vehicle]
   const car = useRef(null)
   const wheels = useRef([])
@@ -44,10 +47,13 @@ export default function PlayerCar({ driving, vehicle, plan, scenery, ruins, onPl
     if (driving) return listenToKeys()
   }, [driving])
 
+  useLayoutEffect(() => board(vehicle), [vehicle])
+
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05)
     if (!driving) held.clear()
-    stepPlayer(dt, RIDES[vehicle], obstacles, onRam)
+    if (vehicle === "jetski") stepJetski(dt, effects.spray)
+    else stepPlayer(dt, RIDES[vehicle], obstacles, onRam)
     pose(car.current, wheels.current, look, dt)
 
     if (!driving) return
@@ -69,6 +75,7 @@ export default function PlayerCar({ driving, vehicle, plan, scenery, ruins, onPl
   return (
     <group ref={car} dispose={null}>
       <mesh geometry={look.body} material={PAINT} castShadow />
+      {look.rider && <mesh geometry={look.rider} material={PAINT} castShadow />}
       <mesh geometry={look.lights} material={GLOW} />
       <mesh geometry={BEAM} material={LIGHT_POOL} />
       {look.wheels.map(([x, z], i) => (

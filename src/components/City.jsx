@@ -9,6 +9,7 @@ import { atmosphereFor } from "../utils/climates"
 import { PLOT, PLOT_Y } from "../utils/layout"
 import { scatterScenery } from "../utils/scatter"
 import Atmosphere from "./Atmosphere"
+import Beach from "./Beach"
 import Buildings from "./Buildings"
 import CameraRig from "./CameraRig"
 import { createDestruction } from "./destruction"
@@ -179,6 +180,7 @@ export default function City({
       />
       <Atmosphere atmosphere={atmosphere} />
       <Water />
+      <Beach />
       <Island land={climate.land} />
       <Streets plan={plan} months={months} climate={climate} ruins={ruins} />
       <Suspense fallback={null}>
@@ -187,13 +189,19 @@ export default function City({
       <Suspense fallback={null}>
         <Scenery climate={climate} items={plants} />
       </Suspense>
-      <Living animals={climate.animals} obstacles={scenery} />
+      <Living
+        animals={climate.animals}
+        obstacles={scenery}
+        effects={effects}
+        onRoad={mode === "drive" && vehicle !== "jetski"}
+      />
       <PlayerCar
         driving={mode === "drive"}
         vehicle={vehicle}
         plan={plan}
         scenery={scenery}
         ruins={ruins}
+        effects={effects}
         onPlace={onPlace}
         onRam={wrecking ? wreck : undefined}
       />
